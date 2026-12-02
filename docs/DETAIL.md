@@ -8,10 +8,11 @@ into DSH.
 
 - Runs a localhost-only bridge (default port `8787`) with a per-install pairing token that is
   checked before the WebSocket handshake and persisted across restarts.
-- Registers 13 agent tools: `browser_status`, `browser_extract`, `browser_eval`,
+- Registers 15 agent tools: `browser_status`, `browser_extract`, `browser_eval`,
   `browser_interact`, `browser_navigate`, `browser_frames`, `browser_network`, `browser_console`,
-  `browser_screenshot`, `browser_set_controlled_tabs`, `browser_set_human_mouse`,
-  `browser_set_human_mouse_speed`, `browser_reload_extension`.
+  `browser_screenshot`, `browser_close_tab`, `browser_set_controlled_tabs`,
+  `browser_set_auto_attach`, `browser_set_human_mouse`, `browser_set_human_mouse_speed`,
+  `browser_reload_extension`.
 - Registers 5 human slash commands: `/browser-status`, `/browser-token`, `/browser-send`,
   `/browser-clear`, `/browser-allow`.
 

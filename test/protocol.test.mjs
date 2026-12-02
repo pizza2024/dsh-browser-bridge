@@ -8,10 +8,11 @@ let nextPort = PORTS.base
 const port = () => nextPort++
 
 const EXPECTED_TOOLS = [
-  'browser_console', 'browser_eval', 'browser_extract', 'browser_frames',
+  'browser_close_tab', 'browser_console', 'browser_eval', 'browser_extract', 'browser_frames',
   'browser_interact', 'browser_navigate', 'browser_network',
-  'browser_reload_extension', 'browser_screenshot', 'browser_set_controlled_tabs',
-  'browser_set_human_mouse', 'browser_set_human_mouse_speed', 'browser_status',
+  'browser_reload_extension', 'browser_screenshot', 'browser_set_auto_attach',
+  'browser_set_controlled_tabs', 'browser_set_human_mouse', 'browser_set_human_mouse_speed',
+  'browser_status',
 ]
 
 test('registers the full tool, command, and prompt surface', async (t) => {
@@ -122,6 +123,8 @@ test('every tool dispatches its documented bridge method', async (t) => {
     ['browser_set_human_mouse', { enabled: true }, 'extension.humanMouse'],
     ['browser_set_human_mouse_speed', { speed: 2 }, 'extension.humanMouseSpeed'],
     ['browser_set_controlled_tabs', { tabIds: [42] }, 'extension.controlledTabs'],
+    ['browser_set_auto_attach', { enabled: true }, 'extension.autoAttach'],
+    ['browser_close_tab', { tabId: 42 }, 'tabs.close'],
   ]
 
   for (const [name, args, method] of calls) {
@@ -248,4 +251,29 @@ test('reassembles a message Chrome split into continuation frames', async (t) =>
   client.sendText(JSON.stringify({ type: 'respond', id: command.id, result: { blob } }), { fragments: 4 })
   const output = await pending
   assert.equal(JSON.parse(output).blob.length, blob.length)
+})
+
+test('closing a tab needs control and an explicit tab id', async (t) => {
+  const plugin = await startPlugin(port())
+  t.after(() => plugin.close())
+
+  const extension = new FakeExtension(plugin.port, plugin.token)
+  await extension.connect()
+  t.after(() => extension.close())
+
+  await assert.rejects(
+    runTool(plugin.tools, 'browser_close_tab', { tabId: 42 }),
+    /control is disabled/,
+  )
+
+  await plugin.commands.get('browser-allow').handler({ rawInput: 'on' })
+  await assert.rejects(
+    runTool(plugin.tools, 'browser_close_tab', {}),
+    /explicit tabId/,
+  )
+  assert.equal(extension.commands().length, 0, 'a bad close request must not reach the browser')
+
+  await runTool(plugin.tools, 'browser_close_tab', { tabId: 42 })
+  assert.equal(extension.commands().at(-1).method, 'tabs.close')
+  assert.equal(extension.commands().at(-1).params.tabId, 42)
 })

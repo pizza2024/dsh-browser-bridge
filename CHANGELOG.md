@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2 — Tab lifecycle
+
+- New `browser_close_tab` tool: closes one controlled tab. It refuses to broadcast — a missing
+  `tabId` is an error, not "close everything" — and requires control to be enabled.
+- New auto-attach switch (`browser_set_auto_attach`, plus a side panel toggle): a tab opened from
+  an attached tab, such as a `target="_blank"` link, joins the controlled set automatically. Only
+  tabs whose opener is already attached qualify, so tabs the user opens stay the user's.
+- `browser_status` now reports `autoAttachChildTabs`.
+
 ## 1.0.1 — Fixes found while driving a real browser
 
 - Reassemble WebSocket continuation frames. Chrome splits a large outgoing message

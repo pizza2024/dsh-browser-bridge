@@ -15,6 +15,9 @@ const bridge = {
   userDisconnected: false,
   humanMouse: false,
   humanMouseSpeed: 1.0,
+  // When on, a tab opened from an attached tab (e.g. a target="_blank" link)
+  // joins the controlled set automatically.
+  autoAttachChildTabs: false,
 }
 
 const cdp = {
@@ -662,9 +665,31 @@ async function handleCommand(cmd) {
     return { ok: true, controlledTabIds: [...bridge.controlledTabIds] }
   }
 
+  // Auto-attach tabs opened from an attached tab.
+  if (method === 'extension.autoAttach') {
+    bridge.autoAttachChildTabs = params.enabled === true
+    await chrome.storage.local.set({ autoAttachChildTabs: bridge.autoAttachChildTabs })
+    await sendStatusNotify()
+    return { ok: true, autoAttachChildTabs: bridge.autoAttachChildTabs }
+  }
+
   if (method === 'tabs.list') {
     const tabs = await chrome.tabs.query({})
     return tabs.map((t) => ({ id: t.id, url: t.url, title: t.title, active: t.active, windowId: t.windowId }))
+  }
+
+  // Close one tab. Deliberately refuses to broadcast: a missing tabId must not
+  // mean "close everything".
+  if (method === 'tabs.close') {
+    const tabId = params.tabId
+    if (!Number.isInteger(tabId)) throw new Error('tabs.close needs an explicit tabId')
+    if (!bridge.controlledTabIds.has(tabId)) throw new Error(`tab ${tabId} is not in the controlled set`)
+    await chrome.tabs.remove(tabId)
+    bridge.controlledTabIds.delete(tabId)
+    cdp.attached.delete(tabId)
+    await chrome.storage.local.set({ controlledTabIds: [...bridge.controlledTabIds] })
+    await sendStatusNotify()
+    return { ok: true, closed: tabId }
   }
 
   // newtab / newwindow create a new foreground tab/window (no target needed).
@@ -860,6 +885,7 @@ async function sendStatusNotify() {
         pageInfo,
         humanMouse: bridge.humanMouse === true,
         humanMouseSpeed: bridge.humanMouseSpeed,
+        autoAttachChildTabs: bridge.autoAttachChildTabs === true,
         controlledTabIds: [...bridge.controlledTabIds],
       },
     }
@@ -1016,6 +1042,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true, humanMouseSpeed: bridge.humanMouseSpeed })
         break
       }
+      case 'set-auto-attach': {
+        bridge.autoAttachChildTabs = msg.enabled === true
+        await chrome.storage.local.set({ autoAttachChildTabs: bridge.autoAttachChildTabs })
+        sendResponse({ ok: true, autoAttachChildTabs: bridge.autoAttachChildTabs })
+        sendStatusNotify()
+        break
+      }
       default:
         sendResponse({ ok: false, error: 'unknown message type ' + msg.type })
     }
@@ -1048,12 +1081,26 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   }
 })
 
+// A tab opened from an attached tab (target="_blank", window.open) joins the
+// controlled set only when the user turned auto-attach on, and only when its
+// opener is attached — tabs you open yourself stay yours.
+chrome.tabs.onCreated.addListener((tab) => {
+  if (!bridge.autoAttachChildTabs) return
+  if (!tab || !Number.isInteger(tab.id)) return
+  if (!Number.isInteger(tab.openerTabId)) return
+  if (!bridge.controlledTabIds.has(tab.openerTabId)) return
+  bridge.controlledTabIds.add(tab.id)
+  chrome.storage.local.set({ controlledTabIds: [...bridge.controlledTabIds] }).catch(() => {})
+  sendStatusNotify()
+})
+
 updateBadge()
 // Auto-connect whenever the service worker (re)starts and a token is stored,
 // so the connection survives extension reloads without a manual Connect.
-chrome.storage.local.get(['token', 'humanMouse', 'humanMouseSpeed', 'controlledTabIds'], (saved) => {
+chrome.storage.local.get(['token', 'humanMouse', 'humanMouseSpeed', 'controlledTabIds', 'autoAttachChildTabs'], (saved) => {
   if (saved.humanMouse) bridge.humanMouse = true
   if (saved.humanMouseSpeed !== undefined) bridge.humanMouseSpeed = clampSpeed(saved.humanMouseSpeed)
+  if (saved.autoAttachChildTabs) bridge.autoAttachChildTabs = true
   if (Array.isArray(saved.controlledTabIds)) bridge.controlledTabIds = new Set(saved.controlledTabIds.filter((n) => Number.isInteger(n)))
   if (saved.token) connectBridge().catch(() => {})
 })

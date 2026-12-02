@@ -1,6 +1,6 @@
 # DSH Browser Bridge 浏览器桥接
 
-让 [DeepSeek Harness](https://github.com/deepseek-ai) 的智能体读得懂、也动得了你**正在用的那个 Chrome**：一个配套的 Chrome MV3 扩展 + 一个只监听本机的 WebSocket 桥，注册 13 个 `browser_*` 工具。
+让 [DeepSeek Harness](https://github.com/deepseek-ai) 的智能体读得懂、也动得了你**正在用的那个 Chrome**：一个配套的 Chrome MV3 扩展 + 一个只监听本机的 WebSocket 桥，注册 15 个 `browser_*` 工具。
 
 不需要开 CDP 端口、不需要 `--remote-debugging`、不需要重启浏览器、也不需要单独的配置档。扩展常驻工具栏侧边栏，自己维持与 DSH 的连接，只驱动你显式挂上的标签页——包括你已经登录着的那些。
 
@@ -66,6 +66,8 @@ git clone https://github.com/pizza2024/dsh-browser-bridge.git
 
 在侧边栏勾选允许智能体操作的标签页；也可以先 `browser_status` 读列表，再让智能体用 `browser_set_controlled_tabs` 自己挂。命令永远只到达已挂载的标签页。
 
+由已挂载标签打开的新标签（例如 `target="_blank"` 链接）默认仍归你自己；需要在侧边栏打开**自动挂载**（或让智能体调 `browser_set_auto_attach`）。即使打开，也只有 opener 本身在受控集里的标签才会被接管，你自己新开的标签永远不受影响。
+
 ### 5. 允许控制（可选）
 
 读取随时可用。要让智能体操作页面，在 DSH 运行 `/browser-allow on`（持久化，可用 `/browser-allow off` 关回）。
@@ -89,6 +91,8 @@ git clone https://github.com/pizza2024/dsh-browser-bridge.git
 | `browser_console` | 近期控制台消息与异常 |
 | `browser_network` | 近期网络请求 |
 | `browser_screenshot` | 截图（可整页）存为 PNG 并返回路径；Chrome 未在合成该标签页时会先把它切到前台 |
+| `browser_close_tab` | 关闭一个受控标签页（需要允许控制，且绝不广播） |
+| `browser_set_auto_attach` | 自动挂载由受控标签打开的新标签（如 `target="_blank"` 链接） |
 | `browser_set_controlled_tabs` | 设置允许智能体控制的标签页白名单 |
 | `browser_set_human_mouse` | 开/关拟人鼠标可视化 |
 | `browser_set_human_mouse_speed` | 设置光标速度，0.5 – 2.5（默认 1.0） |

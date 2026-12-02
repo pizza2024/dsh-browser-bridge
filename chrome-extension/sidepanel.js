@@ -61,10 +61,11 @@ async function refreshTabs() {
 }
 
 async function refresh() {
-  const saved = await chrome.storage.local.get(['port', 'token', 'humanMouse', 'humanMouseSpeed'])
+  const saved = await chrome.storage.local.get(['port', 'token', 'humanMouse', 'humanMouseSpeed', 'autoAttachChildTabs'])
   if (saved.port) $('port').value = saved.port
   if (saved.token) $('token').value = saved.token
   $('human-mouse').checked = saved.humanMouse === true
+  $('auto-attach').checked = saved.autoAttachChildTabs === true
   const speed = saved.humanMouseSpeed !== undefined ? saved.humanMouseSpeed : 1.0
   $('human-mouse-speed').value = speed
   $('speed-value').textContent = Number(speed).toFixed(1) + 'x'
@@ -106,6 +107,13 @@ $('human-mouse').addEventListener('change', async () => {
   const enabled = $('human-mouse').checked
   await chrome.storage.local.set({ humanMouse: enabled })
   await send({ type: 'set-human-mouse', enabled })
+})
+
+$('auto-attach').addEventListener('change', async () => {
+  const enabled = $('auto-attach').checked
+  await chrome.storage.local.set({ autoAttachChildTabs: enabled })
+  await send({ type: 'set-auto-attach', enabled })
+  refreshTabs()
 })
 
 $('human-mouse-speed').addEventListener('input', async () => {

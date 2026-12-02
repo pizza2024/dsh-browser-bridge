@@ -2,7 +2,7 @@
 
 Give [DeepSeek Harness](https://github.com/deepseek-ai) agents eyes and hands on the Chrome you
 are actually using: a companion Chrome (MV3) extension plus a localhost-only WebSocket bridge that
-registers 13 `browser_*` tools.
+registers 15 `browser_*` tools.
 
 No CDP port, no `--remote-debugging`, no restart, no separate browser profile. The extension lives
 in the toolbar side panel, keeps its own connection to DSH, and drives any tab you explicitly
@@ -82,6 +82,11 @@ Tick the tabs the agent may touch in the side panel, or let the agent attach the
 `browser_set_controlled_tabs` after reading `browser_status`. Commands only ever reach attached
 tabs.
 
+A tab opened from an attached tab — a `target="_blank"` link, for example — stays yours until you
+turn on **auto-attach** in the side panel (or the agent calls `browser_set_auto_attach`). Even then
+only tabs whose opener is already attached are taken over; tabs you open yourself are never
+touched.
+
 ### 5. Allow control (optional)
 
 Reading works immediately. To let the agent operate pages, run `/browser-allow on` in DSH. This is
@@ -111,6 +116,8 @@ the agent to drive that tab.
 | `browser_console` | Recent console messages and exceptions |
 | `browser_network` | Recent network requests |
 | `browser_screenshot` | Capture the tab (optionally full page) and save a PNG, returning its path. Brings the tab to the front when Chrome is not compositing it |
+| `browser_close_tab` | Close one controlled tab (control required; never broadcasts) |
+| `browser_set_auto_attach` | Auto-attach tabs opened from an attached tab, such as `target="_blank"` links |
 | `browser_set_controlled_tabs` | Set the whitelist of tabs the agent may control |
 | `browser_set_human_mouse` | Enable or disable the visual human-like cursor |
 | `browser_set_human_mouse_speed` | Set cursor speed, 0.5 – 2.5 (default 1.0) |
