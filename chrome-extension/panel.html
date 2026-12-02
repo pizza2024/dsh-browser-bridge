@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="panel.css">
+  </head>
+  <body>
+    <header class="top">
+      <div class="title">
+        <span id="status-dot" class="dot"></span>
+        <strong>DSH Bridge</strong>
+      </div>
+      <span id="status-text" class="muted">Disconnected</span>
+    </header>
+
+    <section class="card">
+      <label>Port</label>
+      <input id="port" type="number" value="8787" min="1" max="65535">
+      <label>Token</label>
+      <input id="token" type="password" placeholder="Paste token from /browser-token" autocomplete="off">
+      <div class="row">
+        <button id="connect">Connect</button>
+        <button id="disconnect" class="secondary" disabled>Disconnect</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Extract</h2>
+      <div class="row">
+        <select id="extract-kind">
+          <option value="meta">Meta</option>
+          <option value="openGraph">Open Graph</option>
+          <option value="jsonld">JSON-LD</option>
+          <option value="links">Links</option>
+          <option value="images">Images</option>
+          <option value="headings">Headings</option>
+          <option value="forms">Forms</option>
+          <option value="tables">Tables</option>
+          <option value="text">Body text</option>
+          <option value="elements">Elements (selector)</option>
+        </select>
+        <input id="extract-selector" type="text" placeholder="CSS selector (for elements)">
+      </div>
+      <div class="row">
+        <button id="extract">Extract</button>
+        <button id="select-mode" class="secondary">Select element</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Page</h2>
+      <pre id="page-info" class="mono">Open DevTools on a page, then press Connect.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Log</h2>
+      <div id="log" class="log mono"></div>
+    </section>
+
+    <script src="panel.js"></script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="sidepanel.css">
+  </head>
+  <body>
+    <header>
+      <span id="dot" class="dot"></span>
+      <strong>DSH Browser Bridge</strong>
+      <span id="status" class="muted">—</span>
+    </header>
+
+    <section class="card">
+      <h2>Connection</h2>
+      <label>Port</label>
+      <input id="port" type="number" value="8787" min="1" max="65535">
+      <label>Token</label>
+      <input id="token" type="password" placeholder="来自 /browser-token" autocomplete="off">
+      <div class="row">
+        <button id="connect">Connect</button>
+        <button id="disconnect" class="secondary">Disconnect</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Controlled tabs <span class="muted small">(multi-select)</span></h2>
+      <div class="row">
+        <button id="select-all" class="secondary">全选</button>
+        <button id="select-none" class="secondary">清空</button>
+      </div>
+      <div id="tabs" class="tabs"></div>
+      <p class="muted small">勾选 = 允许智能体控制。未勾选的 tab 归你自己使用，智能体不会打扰。</p>
+    </section>
+
+    <section class="card">
+      <h2>Visuals</h2>
+      <label class="switch-row">
+        <input id="human-mouse" type="checkbox">
+        <span class="switch"></span>
+        <span class="switch-label">模拟人手鼠标移动</span>
+      </label>
+      <div class="speed-row">
+        <span class="switch-label">移动速度</span>
+        <input id="human-mouse-speed" type="range" min="0.5" max="2.5" step="0.1" value="1.0">
+        <span id="speed-value" class="muted">1.0x</span>
+      </div>
+    </section>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

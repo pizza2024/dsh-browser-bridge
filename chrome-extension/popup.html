@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <header>
+      <span id="dot" class="dot"></span>
+      <strong>DSH Browser Bridge</strong>
+      <span id="status" class="muted">—</span>
+    </header>
+
+    <section class="card">
+      <label>Port</label>
+      <input id="port" type="number" value="8787" min="1" max="65535">
+      <label>Token</label>
+      <input id="token" type="password" placeholder="来自 /browser-token" autocomplete="off">
+      <div class="row">
+        <button id="connect">Connect</button>
+        <button id="disconnect" class="secondary">Disconnect</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Operate tab</h2>
+      <div id="tabs" class="tabs"></div>
+      <p class="muted small">选择智能体要操作的标签页（默认当前活动标签）。</p>
+    </section>
+
+    <section class="card">
+      <h2>Visuals</h2>
+      <label class="switch-row">
+        <input id="human-mouse" type="checkbox">
+        <span class="switch"></span>
+        <span class="switch-label">模拟人手鼠标移动</span>
+      </label>
+      <div class="speed-row">
+        <span class="switch-label">移动速度</span>
+        <input id="human-mouse-speed" type="range" min="0.5" max="2.5" step="0.1" value="1.0">
+        <span id="speed-value" class="muted">1.0x</span>
+      </div>
+      <p class="muted small">开启后页面出现蓝色模拟光标，沿拟人轨迹移动，点击带涟漪效果。</p>
+    </section>
+
+    <p class="hint">连接由后台 Service Worker 常驻，关闭 DevTools 也不断开。控制/截图/控制台会短暂显示 Chrome「正在调试」横幅。</p>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
