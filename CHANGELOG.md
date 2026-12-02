@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.1 — Fixes found while driving a real browser
+
+- Reassemble WebSocket continuation frames. Chrome splits a large outgoing message
+  into a first frame plus continuation frames; the bridge only accepted single
+  frames, so any response over the first-frame limit (wide extractions,
+  screenshots) timed out.
+- Forget a debugger session when Chrome drops it (`chrome.debugger.onDetach`), and
+  re-attach once when a command reports "not attached". Previously one dropped
+  session broke every later command until the extension was reloaded.
+- Screenshots no longer hang on a tab Chrome is not compositing: bring the page
+  forward, fall back to the renderer-only surface, cap each CDP attempt so a
+  failure reads as an error, and give the tool a 30 s budget.
+- Add a `node:test` regression that feeds a fragmented 200 KB message through the
+  protocol.
+
 ## 1.0.0 — Initial public release
 
 First public release of DSH Browser Bridge.

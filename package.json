@@ -1,6 +1,6 @@
 {
   "name": "@pizza2024/dsh-browser-bridge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Give DeepSeek Harness agents eyes and hands on your real Chrome: a side-panel MV3 extension plus a localhost WebSocket bridge with 13 browser_* tools.",

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stat } from 'node:fs/promises'
-import { startPlugin, FakeExtension, rawUpgrade, runTool, sleep } from './helpers/harness.mjs'
+import { startPlugin, FakeExtension, RawWsClient, rawUpgrade, runTool, sleep } from './helpers/harness.mjs'
 
 const PORTS = { base: 18901 }
 let nextPort = PORTS.base
@@ -225,4 +225,27 @@ test('disconnecting flips status and fails tools with a readable error', async (
   const status = JSON.parse(await runTool(plugin.tools, 'browser_status'))
   assert.equal(status.connected, false)
   await assert.rejects(runTool(plugin.tools, 'browser_extract', { kind: 'text' }), /not connected/)
+})
+
+test('reassembles a message Chrome split into continuation frames', async (t) => {
+  const plugin = await startPlugin(port())
+  t.after(() => plugin.close())
+
+  // Chrome fragments large outgoing WebSocket messages; the bridge must join
+  // them or every big response (screenshots, wide extractions) times out.
+  const client = new RawWsClient(plugin.port, plugin.token)
+  await client.connect()
+  t.after(() => client.close())
+
+  client.sendText(JSON.stringify({ type: 'hello', token: plugin.token }))
+  assert.equal((await client.next()).type, 'hello-ok')
+
+  const blob = 'z'.repeat(200_000)
+  const pending = runTool(plugin.tools, 'browser_extract', { kind: 'text' })
+  const command = await client.next()
+  assert.equal(command.type, 'command')
+
+  client.sendText(JSON.stringify({ type: 'respond', id: command.id, result: { blob } }), { fragments: 4 })
+  const output = await pending
+  assert.equal(JSON.parse(output).blob.length, blob.length)
 })

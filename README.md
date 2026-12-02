@@ -110,7 +110,7 @@ the agent to drive that tab.
 | `browser_frames` | Frame tree of a tab, with ids for cross-frame reads |
 | `browser_console` | Recent console messages and exceptions |
 | `browser_network` | Recent network requests |
-| `browser_screenshot` | Capture the tab (optionally full page) and save a PNG, returning its path |
+| `browser_screenshot` | Capture the tab (optionally full page) and save a PNG, returning its path. Brings the tab to the front when Chrome is not compositing it |
 | `browser_set_controlled_tabs` | Set the whitelist of tabs the agent may control |
 | `browser_set_human_mouse` | Enable or disable the visual human-like cursor |
 | `browser_set_human_mouse_speed` | Set cursor speed, 0.5 – 2.5 (default 1.0) |
@@ -173,6 +173,8 @@ to the tab while a command runs.
 
 ## Known limitations
 
+- Screenshots need Chrome to be compositing the tab. When it is hidden behind other windows the extension
+  brings the page to the front first, which changes the active tab.
 - Commands that already reached the browser cannot be recalled. Cancelling a tool call removes
   queued work, but an in-flight click or navigation still completes.
 - Console and network buffers are captured only while the extension is attached to a tab, not from

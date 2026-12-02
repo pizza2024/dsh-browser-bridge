@@ -22,6 +22,13 @@ const cdp = {
   attaching: new Map(), // tabId -> Promise
 }
 
+// Chrome drops the debugger session on its own (DevTools opened on the tab, the
+// infobar dismissed, or the worker restarted). Forget the cache entry so the
+// next command re-attaches instead of failing forever.
+chrome.debugger.onDetach.addListener((source) => {
+  if (source && Number.isInteger(source.tabId)) cdp.attached.delete(source.tabId)
+})
+
 /* ---------------- badge ---------------- */
 
 function updateBadge() {
@@ -710,6 +717,34 @@ async function dispatchOne(tabId, method, params) {
   const rAttach = await attach(tabId)
   if (!rAttach.ok) return { ok: false, error: rAttach.error }
 
+  return dispatchAttachedWithRetry(tabId, method, params)
+}
+
+function isDetachedError(value) {
+  return !!value && value.ok === false && typeof value.error === 'string' && /not attached/i.test(value.error)
+}
+
+function isDetachedMessage(error) {
+  return !!error && typeof error.message === 'string' && /not attached/i.test(error.message)
+}
+
+// A debugger session can vanish between commands, and every CDP call then fails
+// with "Debugger is not attached". Re-attach once instead of surfacing a stale
+// error the user cannot act on.
+async function dispatchAttachedWithRetry(tabId, method, params) {
+  try {
+    const result = await dispatchAttached(tabId, method, params)
+    if (!isDetachedError(result)) return result
+  } catch (error) {
+    if (!isDetachedMessage(error)) throw error
+  }
+  cdp.attached.delete(tabId)
+  const retryAttach = await attach(tabId)
+  if (!retryAttach.ok) return { ok: false, error: retryAttach.error }
+  return dispatchAttached(tabId, method, params)
+}
+
+async function dispatchAttached(tabId, method, params) {
   if (method === 'page.info') return evalJson(tabId, pageInfoExpr())
   if (method === 'page.frames') return listFrames(tabId)
   if (method === 'page.extract') {
@@ -765,15 +800,44 @@ async function dispatchOne(tabId, method, params) {
     return { items: buf.slice(-(params.limit || 50)), count: buf.length }
   }
   if (method === 'page.screenshot') {
-    const r = await cdpSend(tabId, 'Page.captureScreenshot', { format: 'png', captureBeyondViewport: params.fullPage === true, fromSurface: true })
-    if (!r.ok) return { ok: false, error: r.error }
+    const shot = await captureScreenshot(tabId, params.fullPage === true)
+    if (!shot.ok) return { ok: false, error: shot.error }
     let dims = null
     try {
       dims = await evalJson(tabId, `(function(){ var d = document.documentElement; return JSON.stringify({ width: window.innerWidth, height: window.innerHeight, fullWidth: d.scrollWidth, fullHeight: d.scrollHeight }); })()`)
     } catch { /* best effort */ }
-    return { data: r.result.data, width: dims && dims.width, height: dims && dims.height, fullWidth: dims && dims.fullWidth, fullHeight: dims && dims.fullHeight }
+    return { data: shot.data, width: dims && dims.width, height: dims && dims.height, fullWidth: dims && dims.fullWidth, fullHeight: dims && dims.fullHeight }
   }
   return { ok: false, error: 'unknown method ' + method }
+}
+
+function withCdpTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve({ ok: false, error: `${label} timed out after ${ms}ms` }), ms)),
+  ])
+}
+
+async function captureScreenshot(tabId, fullPage) {
+  // Chrome does not composite a hidden or occluded tab, and Page.captureScreenshot
+  // then never resolves. Try the cheap path first, then bring the page to front,
+  // then fall back to the renderer-only surface. The whole chain stays under the
+  // bridge's command timeout so a failure reads as an error, not a hang.
+  const options = { format: 'png', captureBeyondViewport: fullPage, fromSurface: true }
+  let r = await withCdpTimeout(cdpSend(tabId, 'Page.captureScreenshot', options), 2000, 'screenshot')
+  if (!r.ok && /timed out/i.test(r.error || '')) {
+    try {
+      const tab = await chrome.tabs.get(tabId)
+      if (!tab.active) await chrome.tabs.update(tabId, { active: true })
+    } catch { /* best effort */ }
+    await withCdpTimeout(cdpSend(tabId, 'Page.bringToFront', {}), 1000, 'bringToFront')
+    r = await withCdpTimeout(cdpSend(tabId, 'Page.captureScreenshot', options), 4000, 'screenshot')
+  }
+  if (!r.ok && /timed out/i.test(r.error || '')) {
+    r = await withCdpTimeout(cdpSend(tabId, 'Page.captureScreenshot', { ...options, fromSurface: false }), 2000, 'screenshot')
+  }
+  if (!r.ok) return { ok: false, error: r.error }
+  return { ok: true, data: r.result.data }
 }
 
 /* ---------------- bridge WebSocket ---------------- */
@@ -977,6 +1041,7 @@ try {
 
 // Drop closed tabs from the controlled whitelist.
 chrome.tabs.onRemoved.addListener((tabId) => {
+  cdp.attached.delete(tabId)
   if (bridge.controlledTabIds.has(tabId)) {
     bridge.controlledTabIds.delete(tabId)
     chrome.storage.local.set({ controlledTabIds: [...bridge.controlledTabIds] }).catch(() => {})
