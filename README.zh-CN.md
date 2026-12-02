@@ -88,7 +88,7 @@ git clone https://github.com/pizza2024/dsh-browser-bridge.git
 | `browser_frames` | 列出标签页的 frame 树，含跨 frame 读取用的 id |
 | `browser_console` | 近期控制台消息与异常 |
 | `browser_network` | 近期网络请求 |
-| `browser_screenshot` | 截图（可整页）存为 PNG 并返回路径 |
+| `browser_screenshot` | 截图（可整页）存为 PNG 并返回路径；Chrome 未在合成该标签页时会先把它切到前台 |
 | `browser_set_controlled_tabs` | 设置允许智能体控制的标签页白名单 |
 | `browser_set_human_mouse` | 开/关拟人鼠标可视化 |
 | `browser_set_human_mouse_speed` | 设置光标速度，0.5 – 2.5（默认 1.0） |
@@ -141,6 +141,7 @@ git clone https://github.com/pizza2024/dsh-browser-bridge.git
 
 ## 已知限制
 
+- 截图需要 Chrome 正在合成该标签页。当它被其他窗口遮住时，扩展会先把页面切到前台，这会改变当前激活的标签页。
 - 已经发到浏览器的命令无法撤回。取消工具调用会清掉排队中的工作，但正在进行的点击或导航仍会完成。
 - 控制台与网络缓冲只在扩展 attach 到标签页时采集，不是从浏览器启动起持续记录。
 - 拟人鼠标光标只注入主 frame；跨 frame 求值可用，但没有可视化光标。
