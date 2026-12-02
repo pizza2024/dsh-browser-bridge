@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-browser-bridge
+      name: '@pizza2024/dsh-browser-bridge'
+      config: {}

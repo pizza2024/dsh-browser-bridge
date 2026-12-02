@@ -1,0 +1,58 @@
+{
+  "name": "@pizza2024/dsh-browser-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Give DeepSeek Harness agents eyes and hands on your real Chrome: a side-panel MV3 extension plus a localhost WebSocket bridge with 13 browser_* tools.",
+  "license": "MIT",
+  "author": "pizza2024",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pizza2024/dsh-browser-bridge.git"
+  },
+  "homepage": "https://github.com/pizza2024/dsh-browser-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/pizza2024/dsh-browser-bridge/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "chrome-extension",
+    "mv3",
+    "cdp",
+    "browser-automation",
+    "agent"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "lib/*.js",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "chrome-extension"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check index.js && node --check client.js && node --check lib/bridge.js && node --check lib/tools.js && node --check lib/commands.js && node --check chrome-extension/background.js && node --check chrome-extension/popup.js && node --check chrome-extension/sidepanel.js && node --check chrome-extension/panel.js && node --check chrome-extension/devtools.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

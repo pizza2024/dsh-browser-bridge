@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "浏览器桥接",
+    "description": "连接配套的 Chrome 扩展，让智能体读取并操作你挂载的标签页，并把页面选定与数据回传到 DSH。",
+    "detail": "docs/DETAIL.md"
+  }
+}

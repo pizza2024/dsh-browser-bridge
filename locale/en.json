@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Browser bridge",
+    "description": "Connect a companion Chrome extension so agents can read and control the tabs you attach, and collect page selections and data back into DSH.",
+    "detail": "docs/DETAIL.md"
+  }
+}
